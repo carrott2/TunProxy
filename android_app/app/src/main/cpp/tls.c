@@ -129,10 +129,10 @@ void parse_tls_header(const char *data, size_t data_len, char *hostname)
           (unsigned char)data[4] + TLS_HEADER_LEN;
     data_len = MIN(data_len, len);
 
-    /* Check we received entire TLS record length */
-    if (data_len < len && data_len < 512) {
-        return;
-    }
+    /* Parse as much of the ClientHello as is available in this TCP segment.
+     * Modern TLS stacks (e.g. BoringSSL with post-quantum key shares) send
+     * ClientHellos larger than one segment; the SNI extension normally sits
+     * near the start, so partial parsing is enough to recover it. */
 
     /* Handshake */
     if (pos + 1 > data_len) {
@@ -184,10 +184,6 @@ void parse_tls_header(const char *data, size_t data_len, char *hostname)
     }
     len = ((unsigned char)data[pos] << 8) + (unsigned char)data[pos + 1];
     pos += 2;
-
-    if (pos + len > data_len) {
-        return;
-    }
 
     parse_extensions(data + pos, MIN(data_len - pos, len), hostname);
 }
